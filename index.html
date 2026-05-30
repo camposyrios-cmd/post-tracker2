@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Pulso de la Desinformación</title>
+    <style>
+        /* =========================================
+           VARIABLES Y CONFIGURACIÓN BASE
+           ========================================= */
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --grad-engagement: linear-gradient(to top, #00f2fe 0%, #4facfe 100%);
+            --grad-views: linear-gradient(to bottom, #ff0844 0%, #ffb199 100%);
+            --glow-engagement: rgba(0, 242, 254, 0.6);
+            --glow-views: rgba(255, 8, 68, 0.6);
+            --font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden; /* Evita cualquier scroll vertical en la ventana */
+            padding: 1rem;
+        }
+
+        /* =========================================
+           CONTENEDOR PRINCIPAL Y CABECERA
+           ========================================= */
+        #gadget-container {
+            width: 100%;
+            height: 100%; /* Toma el 100% del alto disponible sin desbordar */
+            max-width: 1000px;
+            background-color: var(--surface-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Subida de Archivo */
+        .upload-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+        }
+
+        .upload-btn {
+            background-color: #2a2a2a;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 0.6rem 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            transition: background-color 0.2s;
+        }
+
+        .upload-btn:hover {
+            background-color: #3a3a3a;
+        }
+
+        #csv-upload {
+            display: none;
+        }
+
+        #upload-status {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+        }
+
+        .play-btn {
+            background-color: #fff;
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            padding: 0.6rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        /* Botón de Rango de Oro */
+        .highlight-btn {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            color: #121212;
+            border: none;
+            border-radius: 50px;
+            padding: 0.6rem 1.5rem;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: none; /* Oculto hasta que termine la línea de tiempo */
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(253, 160, 133, 0.4);
+        }
+
+        .highlight-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(253, 160, 133, 0.8);
+        }
+
+        .date-display {
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #4facfe;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+        }
+
+        /* =========================================
+           ECUALIZADOR (Línea de tiempo)
+           ========================================= */
+        .equalizer-wrapper {
+            width: 100%;
+            flex-grow: 1; /* Ocupa todo el espacio vertical restante dinámicamente */
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 1rem;
+            overflow: hidden; /* Oculta el desbordamiento para forzar el encaje exacto */
+        }
+
+        #equalizer-board {
+            display: flex;
+            align-items: center;
+            width: 100%; /* Ocupa exactamente todo el ancho disponible */
+            height: 100%; /* Ocupa exactamente todo el alto disponible del wrapper */
+        }
+
+        .eq-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1; /* Permite que las barras se compriman dinámicamente para encajar todas */
+            height: 100%;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* Zonas superior (engagement) e inferior (views) */
+        .half {
+            height: 50%;
+            width: 100%;
+            display: flex;
+        }
+
+        .top-half {
+            align-items: flex-end; /* Crece de abajo hacia arriba */
+        }
+
+        .bottom-half {
+            align-items: flex-start; /* Crece de arriba hacia abajo */
+        }
+
+        /* Eje central */
+        .axis-node {
+            width: 100%;
+            max-width: 6px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            margin: 2px 0;
+            transition: background-color 0.3s, transform 0.3s;
+        }
+
+        /* Las barras en sí */
+        .eq-bar {
+            width: 100%;
+            border-radius: 10px;
+            transition: height 0.4s ease-out, opacity 0.4s ease-out, box-shadow 0.2s;
+            opacity: 0; /* Oculto inicialmente para animación */
+            height: 0; /* Altura inicial */
+        }
+
+        .bar-eng {
+            background: var(--grad-engagement);
+        }
+
+        .bar-views {
+            background: var(--grad-views);
+        }
+
+        /* Estados de animación e interacción */
+        .eq-column.active .eq-bar, 
+        .eq-column.revealed .eq-bar {
+            opacity: 1;
+        }
+
+        .eq-column.active .axis-node {
+            background-color: #fff;
+            transform: scale(1.5);
+            box-shadow: 0 0 10px #fff;
+        }
+
+        .eq-column:hover .bar-eng {
+            box-shadow: 0 0 15px var(--glow-engagement);
+            filter: brightness(1.2);
+        }
+
+        .eq-column:hover .bar-views {
+            box-shadow: 0 0 15px var(--glow-views);
+            filter: brightness(1.2);
+        }
+
+        .eq-column:hover .axis-node {
+            background-color: #4facfe;
+            transform: scale(1.8);
+        }
+
+        /* Efectos de Rango de Oro (Destello y Atenuación) */
+        .eq-column {
+            transition: opacity 0.5s ease, filter 0.5s ease;
+        }
+
+        .eq-column.dimmed {
+            opacity: 0.15 !important;
+            filter: grayscale(100%);
+            pointer-events: none; /* Desactiva interacción en barras atenuadas */
+        }
+
+        .eq-column.golden {
+            z-index: 10;
+        }
+
+        .eq-column.golden .bar-eng {
+            box-shadow: 0 0 20px #f6d365, 0 0 10px #fda085 !important;
+            background: linear-gradient(to top, #f6d365 0%, #fda085 100%) !important;
+        }
+
+        .eq-column.golden .bar-views {
+            box-shadow: 0 0 20px #f6d365, 0 0 10px #fda085 !important;
+            background: linear-gradient(to bottom, #f6d365 0%, #fda085 100%) !important;
+        }
+
+        .eq-column.golden .axis-node {
+            background-color: #fff;
+            box-shadow: 0 0 15px #f6d365;
+            transform: scale(1.8);
+        }
+
+        /* Panel de Estadísticas del Rango de Oro (Actualizado a Desplegable) */
+        .golden-panel {
+            display: none; /* Oculto por defecto */
+            background: linear-gradient(135deg, rgba(246, 211, 101, 0.1) 0%, rgba(253, 160, 133, 0.15) 100%);
+            border: 1px solid rgba(246, 211, 101, 0.4);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            flex-direction: column;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .gp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .gp-title {
+            color: #f6d365;
+            font-weight: bold;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .gp-toggle {
+            color: #f6d365;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #gp-icon {
+            transition: transform 0.3s ease;
+        }
+
+        .gp-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            max-height: 500px;
+            overflow: hidden;
+            transition: max-height 0.3s ease, margin-top 0.3s ease, opacity 0.3s ease;
+            margin-top: 1rem;
+            opacity: 1;
+        }
+
+        .gp-content.collapsed {
+            max-height: 0;
+            margin-top: 0;
+            opacity: 0;
+        }
+
+        .gp-stats-container {
+            display: flex;
+            gap: 1rem;
+            justify-content: space-between;
+            flex-wrap: wrap; /* Para pantallas pequeñas */
+        }
+
+        .gp-stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gp-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .gp-val.highlight { color: #f6d365; }
+
+        .gp-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .gp-insight {
+            font-size: 0.9rem;
+            color: #ddd;
+            font-style: italic;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 0.8rem;
+            margin-top: 0.2rem;
+            line-height: 1.4;
+        }
+
+        .gp-insight strong {
+            color: #fff;
+        }
+
+        /* =========================================
+           TOOLTIP / MODAL
+           ========================================= */
+        #tooltip-modal {
+            position: absolute;
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            width: 260px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 100;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+        }
+
+        #tooltip-modal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .tt-date {
+            font-size: 0.8rem;
+            color: #4facfe;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .tt-type {
+            display: inline-block;
+            font-size: 0.7rem;
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+
+        .tt-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            color: #eee;
+            font-style: italic;
+        }
+
+        .tt-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 8px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-eng { color: #00f2fe; font-weight: bold; }
+        .stat-views { color: #ffb199; font-weight: bold; }
+
+        /* Leyenda */
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            justify-content: center;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+        .color-eng { background: var(--grad-engagement); }
+        .color-views { background: var(--grad-views); }
+
+        /* Responsividad móvil */
+        @media (max-width: 600px) {
+            #tooltip-modal {
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%) translateY(120%);
+                width: 90%;
+            }
+            #tooltip-modal.visible {
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gadget-container">
+        
+        <div class="header">
+            <h2>Impacto vs. Visualizaciones: El Termómetro</h2>
+            <p>Mide el verdadero impacto (Engagement) de tus publicaciones frente al volumen de visualizaciones obtenidas. Sube tu reporte en formato CSV para visualizar todos los datos cronológicamente.</p>
+        </div>
+
+        <div class="upload-section">
+            <label for="csv-upload" class="upload-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Cargar Archivo CSV
+            </label>
+            <input type="file" id="csv-upload" accept=".csv" />
+            <span id="upload-status">Esperando datos...</span>
+        </div>
+
+        <div class="controls" id="main-controls" style="opacity: 0.4; pointer-events: none;">
+            <div style="display: flex; gap: 1rem;">
+                <button id="play-btn" class="play-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <span>Reproducir</span>
+                </button>
+                <button id="highlight-btn" class="highlight-btn">
+                    <span>✨ Descubrir Rango de Oro</span>
+                </button>
+            </div>
+            <div id="date-display" class="date-display">--/--/----</div>
+        </div>
+
+        <!-- Panel Dinámico de Resultados (Actualizado) -->
+        <div id="golden-panel" class="golden-panel">
+            <div class="gp-header" onclick="toggleGoldenPanel()">
+                <div class="gp-title">🏆 Análisis de Desempeño: Rango de Oro</div>
+                <div class="gp-toggle">
+                    <svg id="gp-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                </div>
+            </div>
+            <div class="gp-content" id="gp-content">
+                <div class="gp-stats-container">
+                    <div class="gp-stat">
+                        <div class="gp-val highlight" id="gp-multiplier">--</div>
+                        <div class="gp-label">Mayor impacto vs Promedio</div>
+                    </div>
+                    <div class="gp-stat">
+                        <div class="gp-val" id="gp-views-day">--</div>
+                        <div class="gp-label">Visualizaciones / Día</div>
+                    </div>
+                    <div class="gp-stat">
+                        <div class="gp-val highlight" id="gp-top10">--</div>
+                        <div class="gp-label">Posts en el Top 10 Global</div>
+                    </div>
+                </div>
+                <p class="gp-insight" id="gp-insight">--</p>
+            </div>
+        </div>
+
+        <div class="equalizer-wrapper" id="eq-wrapper">
+            <div id="equalizer-board">
+                <!-- Las barras se inyectarán aquí mediante JS -->
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color color-eng"></div>
+                <span>Nivel de Engagement (↑)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color color-views"></div>
+                <span>Visualizaciones Totales (↓)</span>
+            </div>
+        </div>
+
+        <!-- Tooltip flotante -->
+        <div id="tooltip-modal">
+            <div class="tt-date" id="tt-date">11 MAY. 2026</div>
+            <div class="tt-type" id="tt-type">Videos and reels</div>
+            <div class="tt-text" id="tt-text">"Texto del post truncado..."</div>
+            <div class="tt-stats">
+                <div class="stat-row">
+                    <span>Rank Engagement:</span>
+                    <span class="stat-eng" id="tt-rank">Puesto #1</span>
+                </div>
+                <div class="stat-row">
+                    <span>Visualizaciones:</span>
+                    <span class="stat-views" id="tt-views">30.300</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * LÓGICA DE DATOS Y LIMPIEZA
+         */
+        
+        const monthMap = { 'ene':0, 'feb':1, 'mar':2, 'abr':3, 'may':4, 'jun':5, 'jul':6, 'ago':7, 'sep':8, 'oct':9, 'nov':10, 'dic':11 };
+
+        // Función robusta para convertir texto CSV a Array de Arrays (respeta comas dentro de comillas)
+        function csvToArray(text) {
+            let p = '', row = [''], ret = [row], i = 0, r = 0, s = !0, l;
+            for (l of text) {
+                if ('"' === l) {
+                    if (s && l === p) row[i] += l;
+                    s = !s;
+                } else if (',' === l && s) l = row[++i] = '';
+                else if ('\n' === l && s) {
+                    if ('\r' === p) row[i] = row[i].slice(0, -1);
+                    row = ret[++r] = [l = '']; i = 0;
+                } else row[i] += l;
+                p = l;
+            }
+            return ret.filter(r => r.length > 1 || r[0] !== '');
+        }
+
+        // 1. Limpiar vistas a enteros
+        function parseViews(str) {
+            if(!str) return 0;
+            let cleanStr = str.toString().replace(/"/g, '').toLowerCase().trim();
+            let multiplier = 1;
+            if(cleanStr.includes('mil')) {
+                multiplier = 1000;
+                cleanStr = cleanStr.replace('mil', '').trim();
+            } else if(cleanStr.includes('m')) {
+                multiplier = 1000000; // Por si hay millones
+                cleanStr = cleanStr.replace('m', '').trim();
+            }
+            cleanStr = cleanStr.replace(',', '.');
+            let parsed = parseFloat(cleanStr);
+            return isNaN(parsed) ? 0 : Math.round(parsed * multiplier);
+        }
+
+        // 2. Limpiar fechas a Objeto Date
+        function parseDate(dateStr) {
+            if(!dateStr) return new Date();
+            let parts = dateStr.replace('.', '').split(' ');
+            if(parts.length >= 3) {
+                let day = parseInt(parts[0]);
+                let monthStr = parts[1].toLowerCase();
+                let year = parseInt(parts[2]);
+                return new Date(year, monthMap[monthStr] || 0, day);
+            }
+            return new Date(dateStr); // Fallback nativo
+        }
+
+        // Variables Globales
+        let processedData = [];
+        let maxScore = 0;
+        let maxViews = 0;
+        let currentSpeed = 300;
+        
+        let isPlaying = false;
+        let animationTimer = null;
+        let currentIndex = 0;
+        let wasPlayingBeforeHover = false;
+        
+        // Variables para el Rango de Oro
+        let goldenRange = null;
+        let isGoldenViewActive = false;
+
+        const board = document.getElementById('equalizer-board');
+        const playBtn = document.getElementById('play-btn');
+        const highlightBtn = document.getElementById('highlight-btn');
+        const dateDisplay = document.getElementById('date-display');
+        const tooltip = document.getElementById('tooltip-modal');
+        const eqWrapper = document.getElementById('eq-wrapper');
+        const csvInput = document.getElementById('csv-upload');
+        const uploadStatus = document.getElementById('upload-status');
+        const mainControls = document.getElementById('main-controls');
+
+        // Procesar archivo cargado
+        csvInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            uploadStatus.textContent = "Procesando...";
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const text = event.target.result.replace(/^\uFEFF/, ''); // Remover BOM si viene de Excel
+                const rows = csvToArray(text);
+                
+                if(rows.length < 2) {
+                    uploadStatus.textContent = "Error: El archivo parece vacío o inválido.";
+                    return;
+                }
+
+                const headers = rows[0].map(h => h.trim().replace(/^"|"$/g, ''));
+                const rawData = [];
+
+                // Mapear el Array 2D a un Array de Objetos JSON
+                for(let i = 1; i < rows.length; i++) {
+                    let obj = {};
+                    rows[i].forEach((val, index) => {
+                        if(headers[index]) {
+                            obj[headers[index]] = val.trim().replace(/^"|"$/g, '');
+                        }
+                    });
+                    rawData.push(obj);
+                }
+
+                const totalRows = rawData.length;
+                
+                // Procesar datos y agregar puntajes (Asumiendo que el original ya viene ordenado por Engagement)
+                processedData = rawData.map((item, index) => {
+                    return {
+                        ...item,
+                        engagement_score: totalRows - index, // Índice 0 = mayor score
+                        original_rank: index + 1,            // Puesto real
+                        parsed_views: parseViews(item["Visualizaciones"]),
+                        parsed_date: parseDate(item["Date"]),
+                        formatted_date: (item["Date"] || "Sin fecha").toUpperCase()
+                    };
+                }).filter(d => d.parsed_views >= 0 && d["Date"]); // Filtrar posibles filas rotas o vacías
+
+                // Reordenar Cronológicamente (Línea de tiempo X)
+                processedData.sort((a, b) => a.parsed_date - b.parsed_date);
+
+                // Actualizar valores máximos para calcular alturas
+                maxScore = Math.max(...processedData.map(d => d.engagement_score));
+                maxViews = Math.max(...processedData.map(d => d.parsed_views));
+                
+                // Ajustar velocidad de la animación según cantidad de datos
+                if (processedData.length > 300) currentSpeed = 25;
+                else if (processedData.length > 100) currentSpeed = 60;
+                else currentSpeed = 300;
+
+                // Habilitar interfaz
+                uploadStatus.textContent = `Archivo cargado: ${processedData.length} publicaciones listas.`;
+                mainControls.style.opacity = '1';
+                mainControls.style.pointerEvents = 'all';
+                
+                goldenRange = null; // Reiniciar cálculo
+
+                resetTimeline();
+                renderEqualizer();
+            };
+            reader.readAsText(file);
+        });
+
+        /* CONSTRUCCIÓN DEL HTML (DOM) */
+        function renderEqualizer() {
+            board.innerHTML = ''; // Limpiar
+
+            // Ajustar la separación (gap) dinámicamente según la cantidad de datos
+            const totalItems = processedData.length;
+            if (totalItems > 150) board.style.gap = '0px';
+            else if (totalItems > 70) board.style.gap = '1px';
+            else if (totalItems > 30) board.style.gap = '3px';
+            else board.style.gap = '6px';
+
+            processedData.forEach((data, i) => {
+                // Calcular altura porcentual (max 100% de su mitad)
+                let heightEng = (data.engagement_score / maxScore) * 100;
+                let heightViews = (data.parsed_views / maxViews) * 100;
+
+                const column = document.createElement('div');
+                column.className = 'eq-column';
+                column.dataset.index = i;
+
+                // Estructura interna: mitad arriba (eng), centro, mitad abajo (views)
+                column.innerHTML = `
+                    <div class="half top-half">
+                        <div class="eq-bar bar-eng" style="height: 0%" data-target="${heightEng}%"></div>
+                    </div>
+                    <div class="axis-node"></div>
+                    <div class="half bottom-half">
+                        <div class="eq-bar bar-views" style="height: 0%" data-target="${heightViews}%"></div>
+                    </div>
+                `;
+
+                // Eventos de interacción
+                column.addEventListener('mouseenter', (e) => handleHover(e, data, column));
+                column.addEventListener('mouseleave', handleHoverOut);
+                column.addEventListener('click', (e) => handleHover(e, data, column)); // Soporte básico móvil
+
+                board.appendChild(column);
+            });
+        }
+
+        /* ANIMACIÓN Y CONTROLES */
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            updatePlayButtonUI();
+
+            if (isPlaying) {
+                // Si llegamos al final, reiniciar
+                if(currentIndex >= processedData.length) {
+                    resetTimeline();
+                }
+                playTimeline();
+            } else {
+                pauseTimeline();
+            }
+        }
+
+        function playTimeline() {
+            animationTimer = setInterval(() => {
+                if (currentIndex >= processedData.length) {
+                    pauseTimeline();
+                    isPlaying = false;
+                    updatePlayButtonUI();
+                    
+                    // Al finalizar, mostrar el botón de Rango de Oro
+                    highlightBtn.style.display = 'flex';
+                    return;
+                }
+
+                revealBar(currentIndex);
+                currentIndex++;
+            }, currentSpeed); // <-- Velocidad ahora es dinámica
+        }
+
+        function pauseTimeline() {
+            clearInterval(animationTimer);
+        }
+
+        function revealBar(index) {
+            const columns = document.querySelectorAll('.eq-column');
+            if(columns[index]) {
+                const col = columns[index];
+                col.classList.add('revealed');
+                col.classList.add('active'); // Efecto destello
+                
+                // Aplicar las alturas reales para activar la transición CSS
+                const bars = col.querySelectorAll('.eq-bar');
+                bars.forEach(bar => {
+                    bar.style.height = bar.getAttribute('data-target');
+                });
+
+                // Actualizar Fecha en la cabecera
+                dateDisplay.innerText = processedData[index].formatted_date;
+
+                // Quitar el destello después de un momento, manteniendo "revealed"
+                setTimeout(() => {
+                    col.classList.remove('active');
+                }, 400);
+            }
+        }
+
+        function resetTimeline() {
+            currentIndex = 0;
+            isGoldenViewActive = false;
+            highlightBtn.style.display = 'none'; // Ocultar botón
+            highlightBtn.innerHTML = '<span>✨ Descubrir Rango de Oro</span>';
+            document.getElementById('golden-panel').style.display = 'none'; // Ocultar panel
+
+            const columns = document.querySelectorAll('.eq-column');
+            columns.forEach(col => {
+                col.classList.remove('revealed', 'active', 'dimmed', 'golden');
+                const bars = col.querySelectorAll('.eq-bar');
+                bars.forEach(bar => bar.style.height = '0%');
+            });
+            dateDisplay.innerText = '--/--/----';
+        }
+
+        function updatePlayButtonUI() {
+            if (isPlaying) {
+                playBtn.innerHTML = `
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    <span>Pausar</span>
+                `;
+            } else {
+                playBtn.innerHTML = `
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <span>Reproducir</span>
+                `;
+            }
+        }
+
+        /* TOOLTIP LOGIC */
+        function handleHover(e, data, columnDOM) {
+            // Regla: No hacer nada si la barra no ha sido revelada por la reproducción (evita romper la cronología)
+            if(!columnDOM.classList.contains('revealed')) {
+                return;
+            }
+
+            // Gamificación: pausar al inspeccionar
+            if(isPlaying) {
+                wasPlayingBeforeHover = true;
+                pauseTimeline();
+                isPlaying = false;
+                updatePlayButtonUI();
+            }
+
+            // Llenar datos (añadimos fallbacks por si vienen vacíos)
+            document.getElementById('tt-date').innerText = data.formatted_date;
+            document.getElementById('tt-type').innerText = data["Content type"] || 'Desconocido';
+            document.getElementById('tt-text').innerText = data["Post text"] || 'Contenido sin texto...';
+            document.getElementById('tt-rank').innerText = `Puesto #${data.original_rank}`;
+            
+            // Formatear visualizaciones bonito
+            const viewsFormatted = new Intl.NumberFormat('es-CO').format(data.parsed_views);
+            document.getElementById('tt-views').innerText = viewsFormatted;
+
+            // Posicionar tooltip (Desktop)
+            if(window.innerWidth > 600) {
+                const colRect = columnDOM.getBoundingClientRect();
+                const containerRect = document.getElementById('gadget-container').getBoundingClientRect();
+                
+                let ttX = colRect.left - containerRect.left - 120 + (colRect.width / 2);
+                let ttY = colRect.top - containerRect.top - 180; // Arriba de la barra
+                
+                // Evitar que se desborde
+                if(ttX < 10) ttX = 10;
+                if(ttX + 260 > containerRect.width) ttX = containerRect.width - 270;
+                if(ttY < 10) ttY = colRect.bottom - containerRect.top + 20; // Si no cabe arriba, poner abajo
+
+                tooltip.style.left = `${ttX}px`;
+                tooltip.style.top = `${ttY}px`;
+                tooltip.style.bottom = 'auto';
+                tooltip.style.transform = `translateY(0)`;
+            } else {
+                // Mobile resetea top/left en CSS
+                tooltip.style.top = 'auto';
+                tooltip.style.left = '50%';
+            }
+
+            tooltip.classList.add('visible');
+        }
+
+        function handleHoverOut() {
+            tooltip.classList.remove('visible');
+            
+            if(wasPlayingBeforeHover) {
+                isPlaying = true;
+                wasPlayingBeforeHover = false;
+                updatePlayButtonUI();
+                playTimeline();
+            }
+        }
+
+        /* LÓGICA DEL RANGO DE ORO */
+        function calculateGoldenWindow() {
+            let bestScore = -1;
+            let bestI = 0;
+            let bestJ = 0;
+            let foundValidRange = false;
+
+            // Escanear todas las combinaciones posibles de inicio (i) y fin (j)
+            for (let i = 0; i < processedData.length; i++) {
+                let currentScore = 0;
+                for (let j = i; j < processedData.length; j++) {
+                    // Normalizar puntajes para sumarlos equitativamente
+                    let engNorm = processedData[j].engagement_score / maxScore;
+                    let viewsNorm = processedData[j].parsed_views / maxViews;
+                    currentScore += (engNorm + viewsNorm);
+
+                    let diffTime = processedData[j].parsed_date - processedData[i].parsed_date;
+                    let diffDays = diffTime / (1000 * 3600 * 24);
+
+                    // Restricción: Mínimo 7 días, máximo 21 días
+                    if (diffDays >= 7 && diffDays <= 21) {
+                        foundValidRange = true;
+                        if (currentScore > bestScore) {
+                            bestScore = currentScore;
+                            bestI = i;
+                            bestJ = j;
+                        }
+                    } else if (diffDays > 21) {
+                        break; // Superó las 3 semanas, dejar de escanear esta iteración
+                    }
+                }
+            }
+
+            // Fallback por si el CSV cargado dura menos de 1 semana en total
+            if (!foundValidRange) {
+                bestScore = -1;
+                for (let i = 0; i < processedData.length; i++) {
+                    let currentScore = 0;
+                    for (let j = i; j < processedData.length; j++) {
+                        let engNorm = processedData[j].engagement_score / maxScore;
+                        let viewsNorm = processedData[j].parsed_views / maxViews;
+                        currentScore += (engNorm + viewsNorm);
+                        
+                        let diffTime = processedData[j].parsed_date - processedData[i].parsed_date;
+                        let diffDays = diffTime / (1000 * 3600 * 24);
+                        
+                        if (diffDays <= 21 && currentScore > bestScore) {
+                            bestScore = currentScore;
+                            bestI = i;
+                            bestJ = j;
+                        } else if (diffDays > 21) {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return { start: bestI, end: bestJ };
+        }
+
+        function populateGoldenStats(start, end) {
+            const grData = processedData.slice(start, end + 1);
+            if(grData.length === 0) return;
+
+            // Sumatoria de visualizaciones
+            const grViews = grData.reduce((sum, item) => sum + item.parsed_views, 0);
+            const totalViews = processedData.reduce((sum, item) => sum + item.parsed_views, 0);
+            
+            // Cálculo de días exactos usando milisegundos
+            const grDays = Math.max(1, (processedData[end].parsed_date - processedData[start].parsed_date) / (1000 * 3600 * 24));
+            const totalDays = Math.max(1, (processedData[processedData.length - 1].parsed_date - processedData[0].parsed_date) / (1000 * 3600 * 24));
+            
+            // Resto de los días (para comparar)
+            const restViews = totalViews - grViews;
+            const restDays = Math.max(1, totalDays - grDays);
+            
+            // Promedios diarios
+            const grViewsPerDay = grViews / grDays;
+            const restViewsPerDay = restViews / restDays;
+            
+            // Multiplicador de rendimiento y porcentajes
+            const multiplier = restViewsPerDay > 0 ? (grViewsPerDay / restViewsPerDay).toFixed(1) : 1;
+            const percentageOfTotal = Math.round((grViews / totalViews) * 100);
+            
+            // Contar cuántos posts de este rango pertenecen al Top 10 histórico de Engagement
+            const top10Count = grData.filter(d => d.original_rank <= 10).length;
+
+            // Inyectar al DOM
+            document.getElementById('gp-views-day').innerText = Math.round(grViewsPerDay).toLocaleString('es-CO');
+            document.getElementById('gp-multiplier').innerText = `${multiplier}x`;
+            document.getElementById('gp-top10').innerText = top10Count;
+
+            document.getElementById('gp-insight').innerHTML = `Durante estos <strong>${Math.round(grDays)} días</strong>, la estrategia digital obtuvo un rendimiento <strong>${multiplier} veces superior</strong> al resto del historial. Este breve periodo acaparó el <strong>${percentageOfTotal}%</strong> de las visualizaciones totales del documento cargado.`;
+        }
+
+        function toggleGoldenPanel() {
+            const content = document.getElementById('gp-content');
+            const icon = document.getElementById('gp-icon');
+            
+            if (content.classList.contains('collapsed')) {
+                // Expandir
+                content.classList.remove('collapsed');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                // Colapsar
+                content.classList.add('collapsed');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function toggleGoldenWindow() {
+            const goldenPanel = document.getElementById('golden-panel');
+
+            if (isGoldenViewActive) {
+                // Apagar rango de oro
+                isGoldenViewActive = false;
+                highlightBtn.innerHTML = '<span>✨ Descubrir Rango de Oro</span>';
+                document.querySelectorAll('.eq-column').forEach(col => {
+                    col.classList.remove('dimmed', 'golden');
+                });
+                dateDisplay.innerText = processedData[processedData.length - 1].formatted_date;
+                goldenPanel.style.display = 'none'; // Ocultar tarjeta
+
+            } else {
+                // Encender rango de oro
+                isGoldenViewActive = true;
+                highlightBtn.innerHTML = '<span>↺ Restaurar Vista</span>';
+                
+                if (!goldenRange) {
+                    goldenRange = calculateGoldenWindow();
+                }
+                
+                document.querySelectorAll('.eq-column').forEach((col, index) => {
+                    if (index >= goldenRange.start && index <= goldenRange.end) {
+                        col.classList.remove('dimmed');
+                        col.classList.add('golden');
+                    } else {
+                        col.classList.remove('golden');
+                        col.classList.add('dimmed');
+                    }
+                });
+                
+                // Actualizar display de fecha indicando la ventana
+                let d1 = processedData[goldenRange.start].formatted_date.slice(0, 6);
+                let d2 = processedData[goldenRange.end].formatted_date;
+                dateDisplay.innerText = `🏆 ${d1} AL ${d2}`;
+
+                // Popular y mostrar el panel de insights
+                populateGoldenStats(goldenRange.start, goldenRange.end);
+                
+                // Asegurar que el panel se muestre COLAPSADO por defecto al activarse
+                document.getElementById('gp-content').classList.add('collapsed');
+                document.getElementById('gp-icon').style.transform = 'rotate(180deg)';
+                goldenPanel.style.display = 'flex';
+            }
+        }
+
+        /* INICIALIZACIÓN */
+        playBtn.addEventListener('click', togglePlay);
+        highlightBtn.addEventListener('click', toggleGoldenWindow);
+        
+        // renderEqualizer(); (Eliminado del inicio, ahora espera la carga del CSV)
+
+    </script>
+</body>
+</html>
